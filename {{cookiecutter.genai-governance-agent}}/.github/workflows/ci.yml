@@ -1,0 +1,38 @@
+name: CI/CD MLOps Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+
+jobs:
+  build_and_test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python {{ cookiecutter.python_version }}
+        uses: actions/setup-python@v4
+        with:
+          python-version: '{{ cookiecutter.python_version }}'
+
+      - name: Install Dependencies & Tools
+        run: |
+          pip install -r requirements.txt
+          # Initialize DVC for CI environment
+          {% if cookiecutter.data_versioning == 'dvc' %}
+          dvc install
+          {% endif %}
+
+      - name: Run Pytest
+        run: pytest # Assumes tests are written in the tests/ directory
+
+      - name: Build Docker Image
+        run: docker build -t {{ cookiecutter.project_slug }}:latest .
+
+      # Day 4: Placeholder for Push to Registry (E.g., Docker Hub or ECR)
+      - name: Log in to Docker Registry
+        if: github.ref == 'refs/heads/main'
+        # ... (login credentials)
+
+      - name: Push Docker Image
+        if: github.ref == 'refs/heads/main'
+        run: docker push {{ cookiecutter.project_slug }}:latest
